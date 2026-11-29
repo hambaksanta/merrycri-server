@@ -74,7 +74,7 @@
 | `friends/{uid}/{friendUid}` | 친구가 된 서버 시각 | 본인의 친구 목록만 | 두 사용자 중 한 명이 최초 1회 |
 | `ornaments/{ownerUid}/{writerUid}` | 트리에 달린 장식 | 로그인 사용자 | 친구인 작성자 본인이 1회 |
 | `letters/{recipientUid}/{letterId}` | 비공개 편지 | 수신자이며 `now >= config/openAt`일 때만 | 친구인 발신자 본인이 1회, 1~300자. 공개 후 수신자는 `opened`만 변경 |
-| `scores/{ownerUid}/{writerUid}` | 해당 트리의 벽돌깨기 최고점 | 로그인 사용자 | 그 트리에 편지를 쓴 작성자만, 기존 최고점보다 높을 때 |
+| `scores/{ownerUid}/{writerUid}` | 해당 트리의 벽돌깨기 최고점 | 로그인 사용자 | 자신의 점수만. 내 트리는 편지 조건 없이, 친구 트리는 편지를 보낸 경우에만. 기존 최고점보다 높을 때 갱신 |
 | `config/openAt` | 편지 공개 시각 | 로그인 사용자 | 앱에서는 쓰기 불가. 발표 시 Firebase 콘솔에서 변경 |
 
 ## 클라이언트 구현 약속
@@ -114,7 +114,8 @@ friends/{friendUid}/{uid}: ServerValue.TIMESTAMP
 
 ### 점수
 
-- `ornaments/{ownerUid}/{writerUid}`가 있는 작성자만 해당 트리 점수를 저장할 수 있다.
+- 내 트리에서는 `scores/{내 uid}/{내 uid}`에 연습 점수를 저장할 수 있다.
+- 친구 트리에서는 `ornaments/{ownerUid}/{writerUid}`가 있는 작성자만 자신의 점수를 저장할 수 있다.
 - `best`가 기존 값보다 클 때만 갱신된다.
 - 리더보드는 `scores/{ownerUid}`를 `orderByChild("best")`로 조회한다.
 
