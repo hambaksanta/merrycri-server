@@ -101,7 +101,7 @@
         ".read": "auth != null",
         ".indexOn": ["best"],
         "$writerUid": {
-          ".write": "auth != null && auth.uid === $writerUid && root.child('ornaments').child($ownerUid).child($writerUid).exists() && (!data.exists() || newData.child('best').val() > data.child('best').val())",
+          ".write": "auth != null && auth.uid === $writerUid && newData.exists() && ($ownerUid === $writerUid || root.child('ornaments').child($ownerUid).child($writerUid).exists()) && (!data.exists() || newData.child('best').val() > data.child('best').val())",
           ".validate": "newData.hasChildren(['nickname', 'best', 'updatedAt'])",
           "nickname": {
             ".validate": "newData.isString() && newData.val().length >= 1"

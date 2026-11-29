@@ -108,7 +108,23 @@ test("공개일 이후 수신자만 opened를 false에서 true로 바꿀 수 있
   await assertFails(set(ref(ownerDb, openedPath), false));
 });
 
-test("편지 작성자만 더 높은 최고점을 저장할 수 있다", async () => {
+test("내 트리에서는 편지 없이도 내 최고점을 저장할 수 있다", async () => {
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID).database();
+  const writerDb = testEnv.authenticatedContext(WRITER_UID).database();
+  const scorePath = `scores/${OWNER_UID}/${OWNER_UID}`;
+  const score = (best) => ({ nickname: "트리 주인", best, updatedAt: serverTimestamp() });
+
+  await assertSucceeds(set(ref(ownerDb, scorePath), score(100)));
+  await assertFails(set(ref(ownerDb, scorePath), score(90)));
+  await assertFails(set(ref(ownerDb, scorePath), score(100)));
+  await assertSucceeds(set(ref(ownerDb, scorePath), score(120)));
+  await assertFails(set(ref(ownerDb, scorePath), null));
+  await assertFails(set(ref(writerDb, scorePath), score(150)));
+  const saved = await assertSucceeds(get(ref(ownerDb, scorePath)));
+  assert.equal(saved.child("best").val(), 120);
+});
+
+test("친구 트리에서는 편지 작성자만 더 높은 최고점을 저장할 수 있다", async () => {
   const writerDb = testEnv.authenticatedContext(WRITER_UID).database();
   const strangerDb = testEnv.authenticatedContext(STRANGER_UID).database();
   const scorePath = `scores/${OWNER_UID}/${WRITER_UID}`;
