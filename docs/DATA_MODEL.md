@@ -77,6 +77,10 @@
 | `scores/{ownerUid}/{writerUid}` | 해당 트리의 벽돌깨기 최고점 | 로그인 사용자 | 자신의 점수만. 내 트리는 편지 조건 없이, 친구 트리는 편지를 보낸 경우에만. 기존 최고점보다 높을 때 갱신 |
 | `config/openAt` | 편지 공개 시각 | 로그인 사용자 | 앱에서는 쓰기 불가. 발표 시 Firebase 콘솔에서 변경 |
 
+트리 삭제(설정 화면)일 때만 위 표와 별도로 삭제가 허용된다. 같은 다중 경로 업데이트에서 `users/{내 uid}`도 함께 지울 때만
+`ornaments/{내 uid}`, `letters/{내 uid}`, `scores/{내 uid}`, `friends/{내 uid}`, `friends/{친구 uid}/{내 uid}`를 지울 수 있다.
+점수만 따로 지워 최고점을 낮추는 식의 삭제는 여전히 막힌다.
+
 ## 클라이언트 구현 약속
 
 ### 회원 생성과 친구 코드
@@ -93,6 +97,16 @@
 ```text
 friends/{uid}/{friendUid}: ServerValue.TIMESTAMP
 friends/{friendUid}/{uid}: ServerValue.TIMESTAMP
+```
+
+### 트리 삭제
+
+설정 화면의 트리 삭제는 다음 경로를 `updateChildren()` 한 번에 `null`로 만든다. 친구 트리에 남긴 내 장식·편지·점수는 그대로 둔다.
+
+```text
+users/{uid}, friendCodes/{내 코드}
+ornaments/{uid}, letters/{uid}, scores/{uid}
+friends/{uid}, friends/{각 친구 uid}/{uid}
 ```
 
 ### 장식과 편지
