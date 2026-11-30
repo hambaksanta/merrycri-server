@@ -46,7 +46,7 @@
         ".read": "auth != null",
         ".indexOn": ["createdAt"],
         "$writerUid": {
-          ".write": "auth != null && auth.uid === $writerUid && $ownerUid !== $writerUid && !data.exists() && newData.exists() && root.child('friends').child($ownerUid).child($writerUid).exists()",
+          ".write": "auth != null && auth.uid === $writerUid && $ownerUid !== $writerUid && (!data.exists() || data.child('createdAt').val() < now - (now + 32400000) % 86400000) && newData.exists() && root.child('friends').child($ownerUid).child($writerUid).exists()",
           ".validate": "newData.hasChildren(['type', 'slot', 'createdAt'])",
           "type": {
             ".validate": "newData.isString() && newData.val().matches(/^(bauble|star|cane|snow|gift|bell)$/)"
@@ -69,7 +69,7 @@
         ".read": "auth != null && auth.uid === $recipientUid && root.child('config').child('openAt').isNumber() && now >= root.child('config').child('openAt').val()",
         ".indexOn": ["createdAt"],
         "$letterId": {
-          ".write": "auth != null && ((!data.exists() && auth.uid !== $recipientUid && newData.child('senderUid').val() === auth.uid && root.child('friends').child($recipientUid).child(auth.uid).exists() && !root.child('ornaments').child($recipientUid).child(auth.uid).exists()) || (data.exists() && auth.uid === $recipientUid && root.child('config').child('openAt').isNumber() && now >= root.child('config').child('openAt').val()))",
+          ".write": "auth != null && ((!data.exists() && auth.uid !== $recipientUid && newData.child('senderUid').val() === auth.uid && root.child('friends').child($recipientUid).child(auth.uid).exists() && (!root.child('ornaments').child($recipientUid).child(auth.uid).exists() || root.child('ornaments').child($recipientUid).child(auth.uid).child('createdAt').val() < now - (now + 32400000) % 86400000) && newData.parent().parent().parent().child('ornaments').child($recipientUid).child(auth.uid).child('createdAt').val() === now) || (data.exists() && auth.uid === $recipientUid && root.child('config').child('openAt').isNumber() && now >= root.child('config').child('openAt').val()))",
           ".validate": "newData.hasChildren(['senderUid', 'senderNickname', 'content', 'ornamentType', 'createdAt', 'opened'])",
           "senderUid": {
             ".validate": "newData.isString() && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && newData.val() === data.val()))"
