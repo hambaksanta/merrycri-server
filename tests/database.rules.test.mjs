@@ -63,7 +63,7 @@ test("6자리 친구 코드는 본인만 선점하고 중복 사용할 수 없�
   await assertSucceeds(set(ref(ownerDb, codePath), null));
 });
 
-test("장식과 편지는 한 번에 저장되고 같은 발신자는 두 번 쓸 수 없다", async () => {
+test("장식과 편지는 한 번에 저장되고 같은 발신자는 같은 날 두 번 쓸 수 없다", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     const adminDb = context.database();
     await set(ref(adminDb, `ornaments/${OWNER_UID}/${WRITER_UID}`), null);
@@ -133,6 +133,32 @@ test("공개일 이후 수신자만 opened를 false에서 true로 바꿀 수 있
   await assertFails(set(ref(writerDb, openedPath), true));
   await assertSucceeds(set(ref(ownerDb, openedPath), true));
   await assertFails(set(ref(ownerDb, openedPath), false));
+});
+
+test("어제 편지를 쓴 친구는 오늘 장식과 함께 한 통 더 쓸 수 있고, 장식 없이 편지만은 안 된다", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await set(ref(context.database(), `ornaments/${OWNER_UID}/${WRITER_UID}/createdAt`), Date.now() - 86_400_000);
+  });
+
+  const writerDb = testEnv.authenticatedContext(WRITER_UID).database();
+  const letter = () => ({
+    senderUid: WRITER_UID,
+    senderNickname: "눈송이",
+    content: "둘째 날 편지",
+    ornamentType: "star",
+    createdAt: serverTimestamp(),
+    opened: false,
+  });
+
+  await assertFails(set(ref(writerDb, `letters/${OWNER_UID}/letter-day2-alone`), letter()));
+  await assertSucceeds(update(ref(writerDb), {
+    [`ornaments/${OWNER_UID}/${WRITER_UID}`]: { type: "star", slot: 0, createdAt: serverTimestamp() },
+    [`letters/${OWNER_UID}/letter-day2`]: letter(),
+  }));
+  await assertFails(update(ref(writerDb), {
+    [`ornaments/${OWNER_UID}/${WRITER_UID}`]: { type: "gift", slot: 0, createdAt: serverTimestamp() },
+    [`letters/${OWNER_UID}/letter-day2-again`]: letter(),
+  }));
 });
 
 test("내 트리에서는 편지 없이도 내 최고점을 저장할 수 있다", async () => {
