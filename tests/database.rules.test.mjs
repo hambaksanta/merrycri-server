@@ -97,6 +97,33 @@ test("장식과 편지는 한 번에 저장되고 같은 발신자는 같은 날
   }));
 });
 
+test("편지에 쓴 사람이 고른 글씨체·엽서를 함께 저장할 수 있고, 정해진 값만 받는다", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.database();
+    await set(ref(adminDb, `ornaments/${OWNER_UID}/${WRITER_UID}`), null);
+    await set(ref(adminDb, `letters/${OWNER_UID}`), null);
+  });
+
+  const writerDb = testEnv.authenticatedContext(WRITER_UID).database();
+  const letter = (font, postcard) => ({
+    [`ornaments/${OWNER_UID}/${WRITER_UID}`]: { type: "star", slot: 0, createdAt: serverTimestamp() },
+    [`letters/${OWNER_UID}/letter-deco-01`]: {
+      senderUid: WRITER_UID,
+      senderNickname: "눈송이",
+      content: "엽서 편지",
+      ornamentType: "star",
+      createdAt: serverTimestamp(),
+      opened: false,
+      font,
+      postcard,
+    },
+  });
+
+  await assertFails(update(ref(writerDb), letter("comic", "sky")));
+  await assertFails(update(ref(writerDb), letter("dujun", "neon")));
+  await assertSucceeds(update(ref(writerDb), letter("dujun", "sky")));
+});
+
 test("공개일 이후 수신자만 opened를 false에서 true로 바꿀 수 있다", async () => {
   await setOpenAt(Date.now() - 1_000);
   const ownerDb = testEnv.authenticatedContext(OWNER_UID).database();

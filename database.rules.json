@@ -89,6 +89,12 @@
           "opened": {
             ".validate": "newData.isBoolean() && ((!data.exists() && newData.val() === false) || (data.exists() && data.val() === false && newData.val() === true))"
           },
+          "font": {
+            ".validate": "newData.isString() && newData.val().matches(/^(younglong|dujun)$/) && (!data.exists() || newData.val() === data.val())"
+          },
+          "postcard": {
+            ".validate": "newData.isString() && newData.val().matches(/^(mint|sky|butter|coral|pink)$/) && (!data.exists() || newData.val() === data.val())"
+          },
           "$other": {
             ".validate": false
           }
