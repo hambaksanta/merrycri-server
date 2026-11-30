@@ -240,6 +240,53 @@ test("트리 삭제: 내 프로필과 함께 지울 때만 내 트리·편지·�
   });
 });
 
+test("편지 한 통마다 장식 기록(ornamentLog)은 새 편지와 한 번에, 보낸 사람 본인만 남길 수 있다", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.database();
+    await set(ref(adminDb, `ornaments/${OWNER_UID}/${WRITER_UID}`), null);
+  });
+  const writerDb = testEnv.authenticatedContext(WRITER_UID).database();
+  const strangerDb = testEnv.authenticatedContext(STRANGER_UID).database();
+  const newLetter = (id, type = "star") => ({
+    [`ornaments/${OWNER_UID}/${WRITER_UID}`]: { type, slot: 0, createdAt: serverTimestamp() },
+    [`letters/${OWNER_UID}/${id}`]: {
+      senderUid: WRITER_UID,
+      senderNickname: "눈송이",
+      content: "오늘의 편지",
+      ornamentType: type,
+      createdAt: serverTimestamp(),
+      opened: false,
+    },
+  });
+  const log = (type = "star", writerUid = WRITER_UID) => ({ writerUid, type, createdAt: serverTimestamp() });
+
+  // 편지 없이 기록만, 남의 이름으로, 편지와 다른 장식으로는 안 된다
+  await assertFails(set(ref(writerDb, `ornamentLog/${OWNER_UID}/lonely`), log()));
+  await assertFails(update(ref(writerDb), { ...newLetter("letter-log-x"), [`ornamentLog/${OWNER_UID}/letter-log-x`]: log("star", STRANGER_UID) }));
+  await assertFails(update(ref(writerDb), { ...newLetter("letter-log-y"), [`ornamentLog/${OWNER_UID}/letter-log-y`]: log("bell") }));
+  // 이미 있는 편지(letter-01)에 뒤늦게 기록을 붙일 수도 없다
+  await assertFails(set(ref(writerDb, `ornamentLog/${OWNER_UID}/letter-01`), log("bauble")));
+
+  // 새 편지와 함께면 된다. 로그인한 누구나 읽을 수 있다(편지 내용은 없음)
+  await assertSucceeds(update(ref(writerDb), { ...newLetter("letter-log-1"), [`ornamentLog/${OWNER_UID}/letter-log-1`]: log() }));
+  const saved = await assertSucceeds(get(ref(strangerDb, `ornamentLog/${OWNER_UID}`)));
+  assert.equal(saved.child("letter-log-1").child("type").val(), "star");
+  // 한 번 남긴 기록은 바꿀 수 없다
+  await assertFails(set(ref(writerDb, `ornamentLog/${OWNER_UID}/letter-log-1`), log("star")));
+});
+
+test("트리 삭제 때 편지별 장식 기록도 프로필과 함께만 지울 수 있다", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await set(ref(context.database(), `ornamentLog/${OWNER_UID}/letter-01`), { writerUid: WRITER_UID, type: "bauble", createdAt: Date.now() });
+  });
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID).database();
+  await assertFails(set(ref(ownerDb, `ornamentLog/${OWNER_UID}`), null));
+  await assertSucceeds(update(ref(ownerDb), {
+    [`users/${OWNER_UID}`]: null,
+    [`ornamentLog/${OWNER_UID}`]: null,
+  }));
+});
+
 async function seedBaseData(openAt) {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await set(ref(context.database()), {
