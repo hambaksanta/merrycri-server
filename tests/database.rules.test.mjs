@@ -204,6 +204,42 @@ test("친구 트리에서는 편지 작성자만 더 높은 최고점을 저장�
   }));
 });
 
+test("트리 삭제: 내 프로필과 함께 지울 때만 내 트리·편지·점수·친구를 한 번에 지울 수 있다", async () => {
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID).database();
+  const writerDb = testEnv.authenticatedContext(WRITER_UID).database();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.database();
+    await set(ref(adminDb, "friendCodes/OWNER1"), OWNER_UID);
+    await set(ref(adminDb, `scores/${OWNER_UID}/${WRITER_UID}`), { nickname: "눈송이", best: 80, updatedAt: Date.now() });
+  });
+  const wipe = {
+    [`users/${OWNER_UID}`]: null,
+    "friendCodes/OWNER1": null,
+    [`ornaments/${OWNER_UID}`]: null,
+    [`letters/${OWNER_UID}`]: null,
+    [`scores/${OWNER_UID}`]: null,
+    [`friends/${OWNER_UID}`]: null,
+    [`friends/${WRITER_UID}/${OWNER_UID}`]: null,
+  };
+
+  // 프로필은 그대로 두고 일부만 지우는 건 안 된다 (점수·장식만 몰래 지우기 방지)
+  await assertFails(set(ref(ownerDb, `scores/${OWNER_UID}`), null));
+  await assertFails(set(ref(ownerDb, `ornaments/${OWNER_UID}`), null));
+  await assertFails(set(ref(ownerDb, `friends/${WRITER_UID}/${OWNER_UID}`), null));
+  // 남의 트리는 지울 수 없다
+  await assertFails(update(ref(writerDb), wipe));
+
+  await assertSucceeds(update(ref(ownerDb), wipe));
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const snapshot = await get(ref(context.database()));
+    assert.equal(snapshot.child(`users/${OWNER_UID}`).exists(), false);
+    assert.equal(snapshot.child(`ornaments/${OWNER_UID}`).exists(), false);
+    assert.equal(snapshot.child(`letters/${OWNER_UID}`).exists(), false);
+    assert.equal(snapshot.child(`friends/${WRITER_UID}/${OWNER_UID}`).exists(), false);
+    assert.equal(snapshot.child(`users/${WRITER_UID}`).exists(), true);
+  });
+});
+
 async function seedBaseData(openAt) {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await set(ref(context.database()), {
